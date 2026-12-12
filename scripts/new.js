@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import process from 'node:process'
+import console from 'node:console'
 import { input, select } from '@inquirer/prompts'
 
 const usage = () => {
@@ -75,7 +77,9 @@ if (args.length === 0) {
   ;[category, title, maybeSlug] = args
 }
 
-if (!category || !title) {
+category = category?.trim()
+title = title?.trim()
+if (!category || !title || /[\r\n]/.test(title)) {
   usage()
   process.exit(1)
 }
@@ -93,31 +97,37 @@ const timestampSlug = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now
 )}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`
 
 const slug = maybeSlug?.trim() || slugify(title) || timestampSlug
+if ([category, slug].some(part => /^\.|[\\/\r\n?#%]/.test(part))) {
+  console.error('分类和 slug 不能是路径或包含 URL 保留字符')
+  process.exit(1)
+}
+
 const postDir = path.join('docs', 'posts', category)
 const postFile = path.join(postDir, `${slug}.md`)
 
 await fs.mkdir(postDir, { recursive: true })
 
-try {
-  await fs.access(postFile)
-  console.error(`已存在: ${postFile}`)
-  process.exit(1)
-} catch {
-  // ok
-}
-
+const heading = title.replace(/[\\`*_[\]<>&~#]/g, '\\$&').replaceAll('{', '&#123;')
 const frontMatter = `---
-title: ${title}
+title: ${JSON.stringify(title)}
 date: '${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(
   now.getHours()
 )}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}'
 categories:
-  - ${category}
+  - ${JSON.stringify(category)}
 tags:
-  - ${category}
+  - ${JSON.stringify(category)}
 ---
+
+# ${heading}
 
 `
 
-await fs.writeFile(postFile, frontMatter, 'utf8')
+try {
+  await fs.writeFile(postFile, frontMatter, { flag: 'wx' })
+} catch (error) {
+  if (error.code !== 'EEXIST') throw error
+  console.error(`已存在: ${postFile}`)
+  process.exit(1)
+}
 console.log(`已创建: ${postFile}`)

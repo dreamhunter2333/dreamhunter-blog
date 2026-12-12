@@ -1,158 +1,123 @@
-<template>
-  <Layout>
-    <template #doc-before>
-      <ClientOnly>
-        <div v-if="!$frontmatter.page" class="article-meta">
-          <button class="back-button" title="返回" @click="goBack">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M10 14L4 8l6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            返回
-          </button>
-          <div class="article-tags">
-            <span class="article-tag article-tag--date">{{ formatDate($frontmatter.date) }}</span>
-            <a
-              v-for="(item, index2) in $frontmatter.tags"
-              :key="index2"
-              :href="withBase(`/pages/posts.html?tag=${encodeURIComponent(item)}`)"
-              class="article-tag"
-              :class="{ 'article-tag--primary': index2 % 2 === 0, 'article-tag--pink': index2 % 2 === 1 }"
-            >
-              {{ item }}
-            </a>
-          </div>
-        </div>
-      </ClientOnly>
-    </template>
-    <template #doc-after>
-      <ClientOnly>
-        <div :key="giscusKey">
-          <Giscus
-            id="comments" repo="dreamhunter2333/dreamhunter-blog"
-            repo-id="MDEwOlJlcG9zaXRvcnkzMzIyNTA3MTc=" category="General" category-id="DIC_kwDOE82-Xc4CgbBf"
-            mapping="pathname" reactions-enabled="1" emit-metadata="0" input-position="top"
-            :theme="isDark ? 'dark' : 'light'" lang="zh-CN" loading="lazy"
-          />
-        </div>
-      </ClientOnly>
-    </template>
-  </Layout>
-</template>
+<script lang="ts">
+import { computed, defineComponent } from 'vue'
+import { useData, useRouter, withBase } from 'vitepress'
+import { VPNavBarSearch, VPSocialLinks } from 'vitepress/theme-without-fonts'
+import type { CustomThemeConfig } from '../type'
+import { archiveUrl, useFilters } from '../utils/filters'
+import AboutPage from './AboutPage.vue'
+import CollectionPage from './CollectionPage.vue'
+import PostPage from './PostPage.vue'
 
-<script setup lang="ts">
-import DefaultTheme from 'vitepress/theme'
-import { useData, withBase } from "vitepress"
-import Giscus from '@giscus/vue'
-import { computed } from 'vue'
-
-const { isDark, frontmatter } = useData()
-const { Layout } = DefaultTheme
-
-const giscusKey = computed(() => {
-    return `${frontmatter.value.title}-${frontmatter.value.date}-${frontmatter.value?.tags?.join('')}`
-})
-
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
+const icons: Record<string, string> = {
+  home: 'M12 20h9M16 4l4 4M4 16L17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1z',
+  posts: 'M3 4h18v4H3zM5 8v12h14V8m-9 4h4',
+  projects: 'M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20',
+  workshops: 'M8 3h8m-6 0v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M7 15q2-2 5 0t5 0',
+  about: 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2'
 }
 
-function goBack() {
-  if (typeof window !== 'undefined') {
-    window.history.back()
+export default defineComponent({
+  components: { VPNavBarSearch, VPSocialLinks, AboutPage, CollectionPage, PostPage },
+  setup() {
+    const { theme, site, isDark, page, frontmatter } = useData<CustomThemeConfig>()
+    const router = useRouter()
+    const home = withBase('/')
+    const { posts, labels } = theme.value
+    const layout = computed(() => {
+      if (page.value.isNotFound) return 'missing'
+      return frontmatter.value.layout || 'post'
+    })
+    const title = computed(() => {
+      if (layout.value === 'home') return labels.latestPosts
+      if (layout.value === 'missing') return labels.notFoundTitle
+      return frontmatter.value.title
+    })
+    const { matches } = useFilters()
+    const pool = computed(() => layout.value === 'posts' ? posts.filter(matches) : posts)
+
+    function shuffle() {
+      const post = pool.value[Math.floor(Math.random() * pool.value.length)]
+      if (post) router.go(withBase(post.regularPath))
+    }
+
+    function goBack() {
+      if (window.history.length > 1) return window.history.back()
+      router.go(archiveUrl())
+    }
+
+    return { theme, site, isDark, page, layout, title, home, withBase, archiveUrl, posts, pool, labels, icons, shuffle, goBack }
   }
-}
+})
 </script>
 
-<style scoped>
-.article-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: -1.5rem 0 1.5rem 0;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--vp-c-divider);
-  flex-wrap: wrap;
-}
+<template>
+  <div id="top" class="blog">
+    <div class="page">
+      <header>
+        <a class="author" :href="home">
+          <span class="portrait">
+            <img :src="withBase(theme.about.avatar)" width="92" height="92" alt="" />
+            <svg viewBox="0 0 37 32" aria-hidden="true">
+              <path d="M5 16Q7 11 9 3m4 17q6-5 14-9m-9 17 13-1" />
+            </svg>
+          </span>
+          <span class="name">{{ theme.about.name }}</span>
+          <span class="motto">{{ site.description }}</span>
+        </a>
+        <VPSocialLinks :links="theme.socialLinks" />
+        <nav :aria-label="labels.navigation">
+          <a
+            v-for="item in theme.nav" :key="item.layout" :href="withBase(item.link)"
+            :aria-current="item.layout === (layout === 'post' ? 'home' : layout) ? 'page' : undefined"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle v-if="item.layout === 'about'" cx="12" cy="7" r="4" />
+              <path :d="icons[item.layout]" />
+            </svg>
+            {{ item.text }} <small v-if="item.layout === 'posts'">{{ posts.length }}</small>
+          </a>
+        </nav>
+      </header>
 
-.back-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.875rem;
-  color: var(--vp-c-text-2);
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
+      <main id="main">
+        <div class="heading">
+          <button v-if="layout === 'post'" class="back" @click="goBack">
+            <span class="vpi-arrow-left"></span> {{ labels.back }}
+          </button>
+          <h1 v-else>
+            {{ title }}
+            <svg viewBox="0 0 100 9" aria-hidden="true"><path d="M2 6Q43 0 98 4M18 7Q56 4 86 6" /></svg>
+          </h1>
+          <div class="tools">
+            <button :disabled="!pool.length" class="shuffle" :title="labels.shuffleTitle" :aria-label="labels.shuffleTitle" @click="shuffle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)" />
+                <path d="M7 9h.1m4.9 3h.1m4.9 3h.1" stroke-width="2.8" />
+              </svg>
+              <span>{{ labels.shuffle }}</span>
+            </button>
+            <VPNavBarSearch />
+            <button :aria-label="labels.darkMode" :aria-pressed="isDark" @click="isDark = !isDark">
+              <span class="vpi-sun"></span><span class="vpi-moon"></span>
+            </button>
+          </div>
+        </div>
 
-.back-button:hover {
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-bg-soft);
-}
+        <div v-if="layout === 'missing'" class="missing">
+          <p>{{ labels.notFound }}</p>
+          <a :href="archiveUrl()">{{ labels.archive }} <span class="vpi-arrow-right"></span></a>
+        </div>
+        <PostPage v-else-if="layout === 'post'" :key="page.relativePath" />
+        <AboutPage v-else-if="layout === 'about'" />
+        <Content v-else-if="layout === 'home'" />
+        <CollectionPage v-else :key="layout" :kind="layout" />
 
-.back-button svg {
-  flex-shrink: 0;
-}
-
-.article-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  flex: 1;
-  justify-content: flex-end;
-}
-
-.article-tag {
-  display: inline-block;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 4px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.article-tag:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.article-tag--date {
-  background: var(--vp-c-bg-soft);
-  color: var(--vp-c-text-2);
-  cursor: default;
-}
-
-.article-tag--date:hover {
-  transform: none;
-  box-shadow: none;
-}
-
-.article-tag--primary {
-  background: var(--theme-tag-primary-bg);
-  color: var(--theme-tag-primary);
-}
-
-.article-tag--primary:hover {
-  background: var(--theme-tag-primary-bg-hover);
-}
-
-.article-tag--pink {
-  background: var(--theme-tag-secondary-bg);
-  color: var(--theme-tag-secondary);
-}
-
-.article-tag--pink:hover {
-  background: var(--theme-tag-secondary-bg-hover);
-}
-</style>
+        <footer>
+          <a v-if="layout !== 'home'" :href="home"><span class="vpi-arrow-left"></span> {{ labels.latestPosts }}</a>
+          <a v-else :href="archiveUrl()">{{ labels.allPosts }} · {{ posts.length }} {{ labels.postUnit }} <span class="vpi-arrow-right"></span></a>
+          <a href="#top">{{ labels.backToTop }} <span class="vpi-arrow-up"></span></a>
+        </footer>
+      </main>
+    </div>
+  </div>
+</template>

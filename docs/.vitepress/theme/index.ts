@@ -1,56 +1,24 @@
-import DefaultTheme from 'vitepress/theme'
-import { App } from 'vue'
+import DefaultTheme from 'vitepress/theme-without-fonts'
+import type { Theme } from 'vitepress'
+import { onContentUpdated, useData } from 'vitepress'
 import mediumZoom from 'medium-zoom'
-import { onMounted, watch, nextTick } from 'vue'
-import { useRoute, useData } from 'vitepress'
-
 import NewLayout from './components/NewLayout.vue'
 import HomePage from './components/HomePage.vue'
-import PostsPage from './components/PostsPage.vue'
-import AboutPage from './components/AboutPage.vue'
-import ProjectsPage from './components/ProjectsPage.vue'
-import WorkshopPage from './components/WorkshopPage.vue'
-import ModernCard from './components/ModernCard.vue'
-import "./custom.css"
+import './journal.css'
 
 export default {
-    ...DefaultTheme,
-    Layout: NewLayout,
-    enhanceApp({ app }: { app: App }) {
-        // register global components
-        app.component('HomePage', HomePage)
-        app.component('PostsPage', PostsPage)
-        app.component('AboutPage', AboutPage)
-        app.component('ProjectsPage', ProjectsPage)
-        app.component('WorkshopPage', WorkshopPage)
-        app.component('ModernCard', ModernCard)
-    },
-    setup() {
-        const route = useRoute()
-        const { frontmatter } = useData()
-        const initZoom = () => {
-            // 检查 frontmatter 是否禁用了图片缩放
-            const zoomDisabled = frontmatter.value.imageZoom === false
-
-            if (zoomDisabled) {
-                // 移除这些页面图片的放大镜光标
-                const images = document.querySelectorAll('.vp-doc img')
-                images.forEach(img => {
-                    (img as HTMLElement).style.cursor = 'default'
-                })
-                return
-            }
-            mediumZoom('.vp-doc img', {
-                background: 'var(--vp-c-bg)',
-                margin: 24
-            })
-        }
-        onMounted(() => {
-            initZoom()
-        })
-        watch(
-            () => route.path,
-            () => nextTick(() => initZoom())
-        )
-    }
-}
+  extends: DefaultTheme,
+  Layout: NewLayout,
+  enhanceApp({ app }) {
+    app.component('HomePage', HomePage)
+  },
+  setup() {
+    const { frontmatter } = useData()
+    if (import.meta.env.SSR) return
+    const zoom = mediumZoom({ background: 'var(--vp-c-bg)', margin: 24 })
+    onContentUpdated(() => {
+      zoom.detach()
+      if (frontmatter.value.imageZoom !== false) zoom.attach('.vp-doc img')
+    })
+  }
+} satisfies Theme
