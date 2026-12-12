@@ -1,16 +1,11 @@
-<script lang="ts">
-import { defineComponent } from 'vue'
+<script setup lang="ts">
 import { useData, withBase } from 'vitepress'
 import type { CustomThemeConfig } from '../type'
 import { archiveUrl } from '../utils/filters'
 import { data as excerpts } from './excerpts.data'
 
-export default defineComponent({
-  setup() {
-    const { theme } = useData<CustomThemeConfig>()
-    return { labels: theme.value.labels, posts: theme.value.posts, works: theme.value.recentWorks, archiveUrl, excerpts, withBase }
-  }
-})
+const { theme } = useData<CustomThemeConfig>()
+const { labels, posts, recentWorks: works } = theme.value
 </script>
 
 <template>
@@ -24,7 +19,7 @@ export default defineComponent({
         <h2><a :href="withBase(regularPath)">{{ post.title }}</a></h2>
         <p v-if="post.description || excerpts[regularPath]">{{ post.description || excerpts[regularPath] }}</p>
         <div class="tags">
-          <a v-for="name in post.tags?.slice(0, 3)" :key="name" :href="archiveUrl(name)">{{ name }}</a>
+          <a v-for="name in post.tags.slice(0, 3)" :key="name" :href="archiveUrl(name)">{{ name }}</a>
         </div>
       </div>
     </article>

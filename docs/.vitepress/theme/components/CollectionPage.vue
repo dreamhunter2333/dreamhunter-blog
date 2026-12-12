@@ -1,39 +1,31 @@
-<script lang="ts">
-import { computed, defineComponent, ref, type PropType } from 'vue'
+<script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
-import type { CustomThemeConfig, Post, Project, Workshop } from '../type'
+import type { CustomThemeConfig, Entry } from '../type'
 import { useFilters } from '../utils/filters'
 import { ExternalLinkIcon, GitHubIcon } from './icons'
 
-export default defineComponent({
-  components: { ExternalLinkIcon, GitHubIcon },
-  props: {
-    kind: { type: String as PropType<'posts' | 'projects' | 'workshops'>, required: true }
-  },
-  setup(props) {
-    const { theme } = useData<CustomThemeConfig>()
-    const { matches, selected, toggle, route } = useFilters()
-    const archive = props.kind === 'posts'
-    const items = theme.value[props.kind]
-    const { labels } = theme.value
-    const fields = [
-      { key: 'category', label: labels.category, names: [...new Set(items.flatMap(item => item.frontMatter.categories))].sort() },
-      { key: 'tag', label: labels.tag, names: [...new Set(items.flatMap(item => item.frontMatter.tags))].sort() }
-    ] as const
-    const results = computed(() => items.filter(matches))
-    const works = computed(() => results.value as (Project | Workshop)[])
-    const byYear = computed(() => {
-      const years = new Map<string, Post[]>()
-      for (const post of results.value as Post[]) {
-        const year = post.frontMatter.date.slice(0, 4)
-        const entries = years.get(year)
-        if (entries) entries.push(post)
-        else years.set(year, [post])
-      }
-      return years
-    })
-    return { labels, active: ref(''), archive, fields, results, works, byYear, selected, toggle, route, withBase }
+const props = defineProps<{ kind: 'posts' | 'projects' | 'workshops' }>()
+const active = ref('')
+const { theme } = useData<CustomThemeConfig>()
+const { matches, selected, toggle, route } = useFilters()
+const archive = props.kind === 'posts'
+const items = theme.value[props.kind]
+const { labels } = theme.value
+const fields = [
+  { key: 'category', label: labels.category, names: [...new Set(items.flatMap(item => item.frontMatter.categories))].sort() },
+  { key: 'tag', label: labels.tag, names: [...new Set(items.flatMap(item => item.frontMatter.tags))].sort() }
+] as const
+const results = computed(() => items.filter(matches))
+const byYear = computed(() => {
+  const years = new Map<string, Entry[]>()
+  for (const post of results.value) {
+    const year = post.frontMatter.date.slice(0, 4)
+    const entries = years.get(year)
+    if (entries) entries.push(post)
+    else years.set(year, [post])
   }
+  return years
 })
 </script>
 
@@ -84,7 +76,7 @@ export default defineComponent({
   </div>
 
   <div v-else class="journal works">
-    <article v-for="{ regularPath, frontMatter: work } in works" :key="regularPath">
+    <article v-for="{ regularPath, frontMatter: work } in results" :key="regularPath">
       <time :datetime="work.date">
         <b>{{ work.date.slice(5, 10).replace('-', '.') }}</b>
         {{ work.date.slice(0, 4) }}

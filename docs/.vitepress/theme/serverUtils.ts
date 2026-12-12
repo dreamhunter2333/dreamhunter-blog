@@ -2,11 +2,9 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import matter from 'gray-matter'
 import { Feed, type FeedOptions } from 'feed'
-import type { Post, Project, Workshop } from './type'
+import type { Entry } from './type'
 
-type Collections = { posts: Post, projects: Project, workshop: Workshop }
-
-function byDate(a: Post | Project | Workshop, b: Post | Project | Workshop) {
+function byDate(a: Entry, b: Entry) {
   return b.frontMatter.date.localeCompare(a.frontMatter.date)
 }
 
@@ -15,8 +13,8 @@ function names(value: unknown): string[] {
   return list.filter((name): name is string => typeof name === 'string' && !!name.trim())
 }
 
-async function readCollection<K extends keyof Collections>(folder: K) {
-  const entries: Collections[K][] = []
+async function readCollection(folder: 'posts' | 'projects' | 'workshop') {
+  const entries: Entry[] = []
   for await (const file of fs.glob(`docs/${folder}/**/*.md`)) {
     if (path.basename(file) === 'README.md') continue
     const { data } = matter(await fs.readFile(file, 'utf8'))
@@ -28,12 +26,16 @@ async function readCollection<K extends keyof Collections>(folder: K) {
     }
     const relative = path.relative('docs', file).split(path.sep).join('/')
     const frontMatter = {
-      ...data,
+      title: data.title,
+      description: data.description,
+      content: data.content,
+      github: data.github,
+      demo: data.demo,
       date,
       tags: names(data.tags),
       categories: names(data.categories ?? data.category)
     }
-    entries.push({ frontMatter, regularPath: '/' + relative.replace(/\.md$/, '.html') } as Collections[K])
+    entries.push({ frontMatter, regularPath: '/' + relative.replace(/\.md$/, '.html') })
   }
   return entries.sort(byDate)
 }
@@ -48,7 +50,7 @@ export async function getCustomConfig() {
   return { posts, projects, workshops, recentWorks }
 }
 
-export async function generateRSS(hostname: string, posts: Post[], options: FeedOptions, outDir: string) {
+export async function generateRSS(hostname: string, posts: Entry[], options: FeedOptions, outDir: string) {
   const feed = new Feed(options)
   for (const { frontMatter, regularPath } of posts) {
     const { date, title } = frontMatter

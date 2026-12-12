@@ -1,5 +1,5 @@
-<script lang="ts">
-import { computed, defineComponent } from 'vue'
+<script setup lang="ts">
+import { computed } from 'vue'
 import { useData, useRouter, withBase } from 'vitepress'
 import { VPNavBarSearch, VPSocialLinks } from 'vitepress/theme-without-fonts'
 import type { CustomThemeConfig } from '../type'
@@ -16,38 +16,31 @@ const icons: Record<string, string> = {
   about: 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2'
 }
 
-export default defineComponent({
-  components: { VPNavBarSearch, VPSocialLinks, AboutPage, CollectionPage, PostPage },
-  setup() {
-    const { theme, site, isDark, page, frontmatter } = useData<CustomThemeConfig>()
-    const router = useRouter()
-    const home = withBase('/')
-    const { posts, labels } = theme.value
-    const layout = computed(() => {
-      if (page.value.isNotFound) return 'missing'
-      return frontmatter.value.layout || 'post'
-    })
-    const title = computed(() => {
-      if (layout.value === 'home') return labels.latestPosts
-      if (layout.value === 'missing') return labels.notFoundTitle
-      return frontmatter.value.title
-    })
-    const { matches } = useFilters()
-    const pool = computed(() => layout.value === 'posts' ? posts.filter(matches) : posts)
-
-    function shuffle() {
-      const post = pool.value[Math.floor(Math.random() * pool.value.length)]
-      if (post) router.go(withBase(post.regularPath))
-    }
-
-    function goBack() {
-      if (window.history.length > 1) return window.history.back()
-      router.go(archiveUrl())
-    }
-
-    return { theme, site, isDark, page, layout, title, home, withBase, archiveUrl, posts, pool, labels, icons, shuffle, goBack }
-  }
+const { theme, site, isDark, page, frontmatter } = useData<CustomThemeConfig>()
+const router = useRouter()
+const home = withBase('/')
+const { posts, labels } = theme.value
+const layout = computed(() => {
+  if (page.value.isNotFound) return 'missing'
+  return frontmatter.value.layout || 'post'
 })
+const title = computed(() => {
+  if (layout.value === 'home') return labels.latestPosts
+  if (layout.value === 'missing') return labels.notFoundTitle
+  return frontmatter.value.title
+})
+const { matches } = useFilters()
+const pool = computed(() => layout.value === 'posts' ? posts.filter(matches) : posts)
+
+function shuffle() {
+  const post = pool.value[Math.floor(Math.random() * pool.value.length)]
+  if (post) router.go(withBase(post.regularPath))
+}
+
+function goBack() {
+  if (window.history.length > 1) return window.history.back()
+  router.go(archiveUrl())
+}
 </script>
 
 <template>

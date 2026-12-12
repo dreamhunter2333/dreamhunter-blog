@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import Comments from './Comments.vue'
+import CommentSection from './CommentSection.vue'
 </script>
 
 <template>
   <Content class="about-intro" />
-  <Comments hide-heading />
+  <CommentSection hide-heading />
 </template>
 
 <style scoped>

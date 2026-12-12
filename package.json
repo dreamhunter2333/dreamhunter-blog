@@ -8,7 +8,7 @@
     "dev": "vitepress dev docs",
     "build": "vitepress build docs",
     "preview": "vitepress preview docs",
-    "lint": "eslint docs/.vitepress/theme --fix",
+    "lint": "eslint docs/.vitepress/theme docs/.vitepress/config.ts scripts/new.js --fix",
     "new": "node ./scripts/new.js"
   },
   "devDependencies": {

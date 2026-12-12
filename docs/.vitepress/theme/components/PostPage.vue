@@ -1,32 +1,27 @@
-<script lang="ts">
-import { defineComponent, nextTick, ref } from 'vue'
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
 import { useData, useRouter, withBase } from 'vitepress'
 import type { CustomThemeConfig } from '../type'
 import { archiveUrl } from '../utils/filters'
-import Comments from './Comments.vue'
+import CommentSection from './CommentSection.vue'
 
-export default defineComponent({
-  components: { Comments },
-  setup() {
-    const { page, theme, frontmatter } = useData<CustomThemeConfig>()
-    const { posts, labels } = theme.value
-    const index = posts.findIndex(post => post.regularPath === '/' + page.value.relativePath.replace(/\.md$/, '.html'))
-    const router = useRouter()
-    const expanded = ref(false)
+const { page, theme, frontmatter: current } = useData<CustomThemeConfig>()
+const { posts, labels } = theme.value
+const index = posts.findIndex(post => post.regularPath === '/' + page.value.relativePath.replace(/\.md$/, '.html'))
+const frontmatter = posts[index]?.frontMatter ?? current.value
+const router = useRouter()
+const expanded = ref(false)
 
-    async function jump(link: string) {
-      expanded.value = false
-      await nextTick()
-      await router.go(router.route.path + router.route.query + link)
-    }
+async function jump(link: string) {
+  expanded.value = false
+  await nextTick()
+  await router.go(router.route.path + router.route.query + link)
+}
 
-    const adjacent = index < 0 ? [] : [
-      { label: labels.previous, post: posts[index + 1] },
-      { label: labels.next, post: posts[index - 1] }
-    ].filter(item => item.post)
-    return { labels, frontmatter: posts[index]?.frontMatter ?? frontmatter.value, page, adjacent, archiveUrl, withBase, expanded, jump }
-  }
-})
+const adjacent = index < 0 ? [] : [
+  { label: labels.previous, post: posts[index + 1] },
+  { label: labels.next, post: posts[index - 1] }
+].filter(item => item.post)
 </script>
 
 <template>
@@ -49,5 +44,5 @@ export default defineComponent({
       {{ post.frontMatter.title }}
     </a>
   </nav>
-  <Comments />
+  <CommentSection />
 </template>

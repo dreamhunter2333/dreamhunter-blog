@@ -1,17 +1,10 @@
-<script lang="ts">
-import { defineComponent } from 'vue'
+<script setup lang="ts">
 import { useData } from 'vitepress'
 import type { CustomThemeConfig } from '../type'
 import Giscus from '@giscus/vue'
 
-export default defineComponent({
-  components: { Giscus },
-  props: { hideHeading: Boolean },
-  setup() {
-    const { isDark, theme } = useData<CustomThemeConfig>()
-    return { isDark, theme }
-  }
-})
+defineProps<{ hideHeading?: boolean }>()
+const { isDark, theme } = useData<CustomThemeConfig>()
 </script>
 
 <template>

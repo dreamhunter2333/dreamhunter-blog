@@ -2,13 +2,13 @@ import DefaultTheme from 'vitepress/theme-without-fonts'
 import type { Theme } from 'vitepress'
 import { onContentUpdated, useData } from 'vitepress'
 import mediumZoom from 'medium-zoom'
-import NewLayout from './components/NewLayout.vue'
+import BlogLayout from './components/BlogLayout.vue'
 import HomePage from './components/HomePage.vue'
 import './journal.css'
 
 export default {
   extends: DefaultTheme,
-  Layout: NewLayout,
+  Layout: BlogLayout,
   enhanceApp({ app }) {
     app.component('HomePage', HomePage)
   },

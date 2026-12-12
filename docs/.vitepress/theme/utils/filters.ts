@@ -1,8 +1,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter, withBase } from 'vitepress'
-import type { Post, Project, Workshop } from '../type'
+import type { Entry } from '../type'
 
-type Item = Post | Project | Workshop
 type Field = 'tag' | 'category'
 
 export function archiveUrl(tag = '') {
@@ -19,7 +18,7 @@ export function useFilters() {
     category: params.value.getAll('category')
   }))
 
-  function matches(item: Item) {
+  function matches(item: Entry) {
     const { category, tag } = selected.value
     if (category.length && !item.frontMatter.categories.some(name => category.includes(name))) return false
     return !tag.length || item.frontMatter.tags.some(name => tag.includes(name))
